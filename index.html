@@ -341,8 +341,8 @@ function render(p){
    else if(d<-1){o=0}
    else if(d<0){const t=ease(d+1);o=t;sc=.85+.15*t}
    else if(d<1){const t=ease(d);o=1-t;sc=1+2.2*t}
-   s.style.opacity=o;s.style.zIndex=i+1;s.style.transform='scale('+sc.toFixed(4)+')';s.style.pointerEvents=o>.5?'auto':'none';
-   el.style.transform='';el.style.clipPath='none';
+   s.style.opacity=o;s.style.zIndex=i+1;s.style.transform='';s.style.pointerEvents=o>.5?'auto':'none';
+   el.style.transformOrigin=i<LAST?'34% 46%':'50% 50%';el.style.transform='scale('+sc.toFixed(4)+')';el.style.clipPath='none';
  });
  const ci=Math.min(LAST,Math.round(p));cap.textContent=caps[ci];
  const on=p>=LAST-.05;if(on!==finalOn){finalOn=on;on?startPick():stopPick();}
