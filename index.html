@@ -38,15 +38,7 @@ h2{font-size:clamp(32px,4.4vw,52px);line-height:1.05}
 .cap .hand{display:inline-block;background:#fff;padding:2px 10px}
 .shot{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;opacity:0;will-change:transform,opacity}
 .shot img,.final{will-change:transform;}
-.crumbs{position:absolute;left:28px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:flex-start;gap:2px;background:rgba(255,255,255,.9);padding:10px 16px 10px 12px;border-radius:14px;box-shadow:0 1px 2px rgba(26,25,23,.05);z-index:5;font-family:'Reenie Beanie',cursive;font-size:24px;color:#B9B1A6;pointer-events:none}
-.crumbs i{display:none}
-@media(max-width:720px){.crumbs{display:none}}
-.crumbs span{transition:color .3s,transform .3s}
-.crumbs span.done{color:#6E685F}
-.crumbs span.on{color:var(--pink);transform:translateX(6px) scale(1.12)}
-.crumbs span{transform-origin:left center}
-.crumbs span.on::before{content:'→ '}
-.shot img{max-width:84vw;max-height:78vh;border-radius:10px;background:#fff}
+@media(max-width:720px){.shot img{max-width:84vw;max-height:78vh;border-radius:10px;background:#fff}
 .final{position:relative;display:inline-block}
 .final img{max-height:80vh;max-width:none;display:block}
 .hot{position:absolute;border:2px solid var(--pink);border-radius:8px;box-shadow:0 0 0 6px rgba(222,28,79,.14);opacity:0;transition:opacity .3s, left .45s ease, top .45s ease, width .45s ease, height .45s ease;pointer-events:none}
@@ -208,7 +200,6 @@ h2{font-size:clamp(32px,4.4vw,52px);line-height:1.05}
 <section class="zoom" id="zoom">
   <div class="stage">
     <div class="cap"><span class="hand" id="cap">the whole system ↓</span></div>
-    <nav class="crumbs" id="crumbs" aria-label="Zoom level"><span>system</span><i>›</i><span>flows</span><i>›</i><span>drawers</span><i>›</i><span>screens</span><i>›</i><span>one screen</span></nav>
     <div class="shot" data-i="0"><img src="z1.png" alt="Full system overview"></div>
     <div class="shot" data-i="1"><img src="z2.png" alt="Screen flows section"></div>
     <div class="shot" data-i="2"><img src="z3.png" alt="Proposal drawer and admin panel flows"></div>
@@ -340,25 +331,24 @@ document.querySelectorAll('[data-n]').forEach(e=>io.observe(e));
 const shots=[...document.querySelectorAll('.shot')],zoom=document.getElementById('zoom'),cap=document.getElementById('cap');
 const caps=['the whole system ↓','zooming into the flows…','proposal drawer & admin panel','closer…','one screen, all from the library'];
 let finalOn=false;
-const FOCUS=['64% 22%','46% 44%','34% 52%','30% 46%'];
-const crumbs=[...document.querySelectorAll('#crumbs span')];
+const FOCUS=['54% 49%','43% 44%','29% 39%','26% 45%'];
 let tgt=0,zc=0,raf=0;
-function readScroll(){const r=zoom.getBoundingClientRect(),total=zoom.offsetHeight-innerHeight;tgt=Math.min(1,Math.max(0,-r.top/total))*4.4;if(!raf)raf=requestAnimationFrame(tick)}
-const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+function readScroll(){const r=zoom.getBoundingClientRect(),total=zoom.offsetHeight-innerHeight;tgt=Math.min(1,Math.max(0,-r.top/total))*4.3;if(!raf)raf=requestAnimationFrame(tick)}
+const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
 function render(p){
  shots.forEach((s,i)=>{
-   const d=p-i;let o=0,sc=1;const el=i===4?s.firstElementChild:s.querySelector('img');
-   if(i===4){const t=Math.min(1,Math.max(0,d+1));o=t;sc=.55+.45*ease(t);el.style.transformOrigin='50% 50%';}
-   else if(d<-1){o=0}
-   else if(d<0){const t=d+1;o=ease(t);sc=.55+.45*ease(t);el.style.transformOrigin='50% 50%';}
-   else if(d<1){o=1-ease(d);sc=1+1.9*ease(d);el.style.transformOrigin=FOCUS[i];}
-   s.style.opacity=o;el.style.transform='scale('+sc.toFixed(4)+')';s.style.pointerEvents=o>.5?'auto':'none';
+   const d=p-i;const el=i===4?s.firstElementChild:s.querySelector('img');
+   let vis=false,sc=1,clip='none',origin='50% 50%';
+   if(i===0&&d<0){vis=true}
+   else if(d>=-1&&d<0){vis=true;const t=ease(d+1);const f=FOCUS[i-1];clip='circle('+(t*150).toFixed(2)+'% at '+f+')';sc=1.3-.3*t;origin=f}
+   else if(d>=0&&(d<1||i===4)){vis=true;if(i<4){sc=1+1.1*ease(Math.min(1,d));origin=FOCUS[i]}}
+   s.style.opacity=vis?1:0;s.style.zIndex=i+1;s.style.pointerEvents=(vis&&d>=0)?'auto':'none';
+   el.style.transformOrigin=origin;el.style.transform='scale('+sc.toFixed(4)+')';el.style.clipPath=clip;
  });
  const ci=Math.min(4,Math.round(p));cap.textContent=caps[ci];
- crumbs.forEach((c,i)=>c.classList.toggle('on',i===ci));crumbs.forEach((c,i)=>c.classList.toggle('done',i<ci));
  const on=p>=3.9;if(on!==finalOn){finalOn=on;on?startPick():stopPick();}
 }
-function tick(){zc+=(tgt-zc)*0.12;if(Math.abs(tgt-zc)<0.001)zc=tgt;render(zc);raf=Math.abs(tgt-zc)>0?requestAnimationFrame(tick):0}
+function tick(){zc+=(tgt-zc)*0.14;if(Math.abs(tgt-zc)<0.001)zc=tgt;render(zc);raf=Math.abs(tgt-zc)>0?requestAnimationFrame(tick):0}
 addEventListener('scroll',readScroll,{passive:true});readScroll();
 
 // element inspector — coords in % of the final screenshot (485x804)
