@@ -32,7 +32,7 @@ h2{font-size:clamp(32px,4.4vw,52px);line-height:1.05}
 .layer:last-child{background:var(--ink);color:#fff}
 .layer:last-child b{color:#FFB3C6}
 /* zoom stage */
-.zoom{height:560vh;position:relative}
+.zoom{height:240vh;position:relative}
 .stage{position:sticky;top:0;height:100vh;overflow:hidden;display:flex;align-items:center;justify-content:center}
 .cap{position:absolute;top:28px;left:0;right:0;text-align:center;z-index:5}
 .cap .hand{display:inline-block;background:#fff;padding:2px 10px}
@@ -201,11 +201,8 @@ h2{font-size:clamp(32px,4.4vw,52px);line-height:1.05}
 <section class="zoom" id="zoom">
   <div class="stage">
     <div class="cap"><span class="hand" id="cap">the whole system ↓</span></div>
-    <div class="shot" data-i="0"><img src="z1.png" alt="Full system overview"></div>
-    <div class="shot" data-i="1"><img src="z2.png" alt="Screen flows section"></div>
-    <div class="shot" data-i="2"><img src="z3.png" alt="Proposal drawer and admin panel flows"></div>
-    <div class="shot" data-i="3"><img src="z4.png" alt="Proposal drawer screens"></div>
-    <div class="shot" data-i="4"><div class="final" id="final"><img src="z5.png" alt="Proposal drawer, one screen">
+    <div class="shot" data-i="0"><img src="z2.png" alt="Screen flows section"></div>
+    <div class="shot" data-i="1"><div class="final" id="final"><img src="z5.png" alt="Proposal drawer, one screen">
       <div class="hot" id="hot"></div>
       <div class="panel" id="panel"></div></div></div>
     <div class="picker" id="picker"></div>
@@ -330,24 +327,25 @@ document.querySelectorAll('[data-n]').forEach(e=>io.observe(e));
 
 // zoom sequence
 const shots=[...document.querySelectorAll('.shot')],zoom=document.getElementById('zoom'),cap=document.getElementById('cap');
-const caps=['the whole system ↓','zooming into the flows…','proposal drawer & admin panel','closer…','one screen, all from the library'];
+const caps=['the whole system ↓','one screen, all from the library'];
 let finalOn=false;
 const FOCUS=['54% 49%','43% 44%','29% 39%','26% 45%'];
 let tgt=0,zc=0,raf=0;
-function readScroll(){const r=zoom.getBoundingClientRect(),total=zoom.offsetHeight-innerHeight;tgt=Math.min(1,Math.max(0,-r.top/total))*4.6;if(!raf)raf=requestAnimationFrame(tick)}
+function readScroll(){const r=zoom.getBoundingClientRect(),total=zoom.offsetHeight-innerHeight;tgt=Math.min(1,Math.max(0,-r.top/total))*(LAST+.5);if(!raf)raf=requestAnimationFrame(tick)}
 const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+const LAST=shots.length-1;
 function render(p){
  shots.forEach((s,i)=>{
-   const d=p-i;let o=0,sc=1;const el=i===4?s.firstElementChild:s.querySelector('img');
-   if(i===4){const t=ease(Math.min(1,Math.max(0,d+1)));o=t;sc=.85+.15*t;}
+   const d=p-i;let o=0,sc=1;const el=i===LAST?s.firstElementChild:s.querySelector('img');
+   if(i===LAST){const t=ease(Math.min(1,Math.max(0,d+1)));o=t;sc=.85+.15*t;}
    else if(d<-1){o=0}
    else if(d<0){const t=ease(d+1);o=t;sc=.85+.15*t}
-   else if(d<1){const t=ease(d);o=1-t;sc=1+1.4*t}
+   else if(d<1){const t=ease(d);o=1-t;sc=1+2.2*t}
    s.style.opacity=o;s.style.zIndex=i+1;s.style.transform='scale('+sc.toFixed(4)+')';s.style.pointerEvents=o>.5?'auto':'none';
    el.style.transform='';el.style.clipPath='none';
  });
- const ci=Math.min(4,Math.round(p));cap.textContent=caps[ci];
- const on=p>=3.95;if(on!==finalOn){finalOn=on;on?startPick():stopPick();}
+ const ci=Math.min(LAST,Math.round(p));cap.textContent=caps[ci];
+ const on=p>=LAST-.05;if(on!==finalOn){finalOn=on;on?startPick():stopPick();}
 }
 function tick(){zc+=(tgt-zc)*0.14;if(Math.abs(tgt-zc)<0.001)zc=tgt;render(zc);raf=Math.abs(tgt-zc)>0?requestAnimationFrame(tick):0}
 addEventListener('scroll',readScroll,{passive:true});readScroll();
