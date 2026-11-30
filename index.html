@@ -32,11 +32,20 @@ h2{font-size:clamp(32px,4.4vw,52px);line-height:1.05}
 .layer:last-child{background:var(--ink);color:#fff}
 .layer:last-child b{color:#FFB3C6}
 /* zoom stage */
-.zoom{height:560vh;position:relative}
+.zoom{height:420vh;position:relative}
 .stage{position:sticky;top:0;height:100vh;overflow:hidden;display:flex;align-items:center;justify-content:center}
 .cap{position:absolute;top:28px;left:0;right:0;text-align:center;z-index:5}
 .cap .hand{display:inline-block;background:#fff;padding:2px 10px}
 .shot{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;opacity:0;will-change:transform,opacity}
+.shot img,.final{will-change:transform;}
+.crumbs{position:absolute;left:28px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:flex-start;gap:2px;background:rgba(255,255,255,.9);padding:10px 16px 10px 12px;border-radius:14px;box-shadow:0 1px 2px rgba(26,25,23,.05);z-index:5;font-family:'Reenie Beanie',cursive;font-size:24px;color:#B9B1A6;pointer-events:none}
+.crumbs i{display:none}
+@media(max-width:720px){.crumbs{display:none}}
+.crumbs span{transition:color .3s,transform .3s}
+.crumbs span.done{color:#6E685F}
+.crumbs span.on{color:var(--pink);transform:translateX(6px) scale(1.12)}
+.crumbs span{transform-origin:left center}
+.crumbs span.on::before{content:'→ '}
 .shot img{max-width:84vw;max-height:78vh;border-radius:10px;background:#fff}
 .final{position:relative;display:inline-block}
 .final img{max-height:80vh;max-width:none;display:block}
@@ -199,6 +208,7 @@ h2{font-size:clamp(32px,4.4vw,52px);line-height:1.05}
 <section class="zoom" id="zoom">
   <div class="stage">
     <div class="cap"><span class="hand" id="cap">the whole system ↓</span></div>
+    <nav class="crumbs" id="crumbs" aria-label="Zoom level"><span>system</span><i>›</i><span>flows</span><i>›</i><span>drawers</span><i>›</i><span>screens</span><i>›</i><span>one screen</span></nav>
     <div class="shot" data-i="0"><img src="z1.png" alt="Full system overview"></div>
     <div class="shot" data-i="1"><img src="z2.png" alt="Screen flows section"></div>
     <div class="shot" data-i="2"><img src="z3.png" alt="Proposal drawer and admin panel flows"></div>
@@ -330,19 +340,26 @@ document.querySelectorAll('[data-n]').forEach(e=>io.observe(e));
 const shots=[...document.querySelectorAll('.shot')],zoom=document.getElementById('zoom'),cap=document.getElementById('cap');
 const caps=['the whole system ↓','zooming into the flows…','proposal drawer & admin panel','closer…','one screen, all from the library'];
 let finalOn=false;
-function onScroll(){
- const r=zoom.getBoundingClientRect(),total=zoom.offsetHeight-innerHeight;
- const p=Math.min(1,Math.max(0,-r.top/total))*4.6; // 0..4.6
+const FOCUS=['64% 22%','46% 44%','34% 52%','30% 46%'];
+const crumbs=[...document.querySelectorAll('#crumbs span')];
+let tgt=0,zc=0,raf=0;
+function readScroll(){const r=zoom.getBoundingClientRect(),total=zoom.offsetHeight-innerHeight;tgt=Math.min(1,Math.max(0,-r.top/total))*4.4;if(!raf)raf=requestAnimationFrame(tick)}
+const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+function render(p){
  shots.forEach((s,i)=>{
-   const d=p-i; let o=0,sc=1;
-   if(i===4){o=Math.min(1,Math.max(0,d+1));sc=.85+.15*Math.min(1,Math.max(0,d+1));}
-   else if(d<-1){o=0}else if(d<0){o=d+1;sc=.85+.15*(d+1)}else if(d<1){o=1-d;sc=1+1.4*d}
-   s.style.opacity=o;s.style.transform='scale('+sc+')';s.style.pointerEvents=o>.5?'auto':'none';
+   const d=p-i;let o=0,sc=1;const el=i===4?s.firstElementChild:s.querySelector('img');
+   if(i===4){const t=Math.min(1,Math.max(0,d+1));o=t;sc=.55+.45*ease(t);el.style.transformOrigin='50% 50%';}
+   else if(d<-1){o=0}
+   else if(d<0){const t=d+1;o=ease(t);sc=.55+.45*ease(t);el.style.transformOrigin='50% 50%';}
+   else if(d<1){o=1-ease(d);sc=1+1.9*ease(d);el.style.transformOrigin=FOCUS[i];}
+   s.style.opacity=o;el.style.transform='scale('+sc.toFixed(4)+')';s.style.pointerEvents=o>.5?'auto':'none';
  });
  const ci=Math.min(4,Math.round(p));cap.textContent=caps[ci];
- const on=p>=3.95;if(on!==finalOn){finalOn=on;on?startPick():stopPick();}
+ crumbs.forEach((c,i)=>c.classList.toggle('on',i===ci));crumbs.forEach((c,i)=>c.classList.toggle('done',i<ci));
+ const on=p>=3.9;if(on!==finalOn){finalOn=on;on?startPick():stopPick();}
 }
-addEventListener('scroll',onScroll,{passive:true});onScroll();
+function tick(){zc+=(tgt-zc)*0.12;if(Math.abs(tgt-zc)<0.001)zc=tgt;render(zc);raf=Math.abs(tgt-zc)>0?requestAnimationFrame(tick):0}
+addEventListener('scroll',readScroll,{passive:true});readScroll();
 
 // element inspector — coords in % of the final screenshot (485x804)
 const W=485,H=804;
